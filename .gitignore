@@ -1,0 +1,17 @@
+# User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.env
+
+# VS Code
+.vs/
+# Visual Studio profiler
+*.psess
+*.vsp
+*.vspx
+*.sap
+
+.vagrant/
