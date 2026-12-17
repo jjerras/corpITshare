@@ -53,6 +53,15 @@ Jag har nu skapat mina virtuella maskiner med Vagrant och kan se dom i min Virtu
 
 ![alt text](images/Vagrant_VMs.png)
 
+Vagrant har nu automatiskt skapat användaren *vagrant* samt privata SHH-nycklar.  <br>
+*SSH-nycklarna finns här:<br>
+.vagrant/machines/<maskin>/virtualbox/private_key*<br>
+Jag kan använda följande kommando (i Vagrant-mappen) för att få mer information om respektive SSH-anslutning:
+```
+vagrant ssh-config
+```
+![SSH-config](images/Vagrant_ssh_config.png)
+
 Jag kan gå in på respektive VM genom att så i min Vagrant-mapp *(~/corpITshare/01_Vagrant/)* och där använda SSH.
 Exemplevis:
 ```
