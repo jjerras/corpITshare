@@ -72,7 +72,8 @@ sudo mkdir -p /srv/nfs/corpITshare
 sudo chown -R nobody:2000 /srv/nfs/corpITshare
 sudo chmod 2777 /srv/nfs/corpITshare
 ```
-(Siffran 2 i 2777 aktiverar setgid, vilket tvingar alla nya filer/mappar som skapas inuti /srv/nfs/corpITshare att automatiskt få grupp 2000 istället för användarens privata grupp)
+*(Siffran 2 i 2777 aktiverar setgid, vilket tvingar alla nya filer/mappar som skapas inuti /srv/nfs/corpITshare att automatiskt få grupp 2000 istället för användarens privata grupp).*
+<br>
 <br>
 Jag konfigurerar utdelningen av den delade mappen genom att redigera <strong>/etc/exports</strong>. Antingen gör man detta i en text-redigerare eller genom att använda kommandot:
 ```
