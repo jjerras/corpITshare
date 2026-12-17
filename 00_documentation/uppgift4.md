@@ -46,7 +46,9 @@ Jag lägger till följande under **hosts: nfs_server *(precis före rubriken han
         state: enabled
         immediate: true
 ```
+
 Samt följande i samma playbook.yml fil under rubriken handlers i server blocket:
+
 ```
     - name: Starta om Samba
       ansible.builtin.service:
@@ -59,11 +61,13 @@ Vid mitt första försök märker jag att jag kan logga in på den gemensamma ma
 Detta beror på att i RHEL/Oracle Linux är säkerhetsmekanismen SELinux aktiv som standard *(enforcing)*. Även om mappen har 777-rättigheter blockerar SELinux Samba *(smbd)* från att läsa och skriva i mappar utanför /*home* om de inte har rätt SELinux-kontext (samba_share_t) eller om SELinux-booleans inte är påslagna.
 
 För att åtgärda detta så lägger jag till SELinux-regeln i min **02_ansible/playbook.yml** direkt under rubriken *Öppna brandväggen för Samba*.
+
 ```
     - name: Tillåt Samba i SELinux (sätt rätt kontext på delad mapp)
       ansible.builtin.command: chcon -t samba_share_t -R /srv/nfs/corpITshare
       changed_when: true
 ```
+
 Nu kan jag se och skapa filer i den delade mappen från Windows:
 
 ![windows folder](images/samba_windows_folder.png)

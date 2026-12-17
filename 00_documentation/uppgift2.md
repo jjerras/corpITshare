@@ -1,10 +1,16 @@
 # Uppgift 2 - Vagrant
+
 ## Virtual Machine and server setup - Infrastructure as code
+
 ### Skapa virtuell maskin med Vagrant
+
 - För information och nedladdning av Vagrant följ denna länk:
 https://developer.hashicorp.com/vagrant/docs/installation
+
 ![validate vagrant](images/Vagrant_validate.png)<br>
+
 - Jag skapar en mapp i mitt repository som jag kallar **01_vagrant** och inuti denna skapar jag filen **Vagrantfile**.
+
 - Jag lägger till följande instruktioner/inställningar i /corpITshare/01_vagrant/**Vagrantfile**:
 <br> *(# markerar mina kommentarer)*
 ```
@@ -43,10 +49,13 @@ Vagrant.configure("2") do |config|
   end
 end
 ```
+
 Jag är nu redo att skapa mina nya virtuella maskiner med Vagrant enligt instruktionerna/konfigurationen i min Vagrantfile.
+
 ```
 vagrant up
 ````
+
 ![Starting Vagrant](images/Vagrant_up.png)
 
 Jag har nu skapat mina virtuella maskiner med Vagrant och kan se dom i min VirtualBox.
@@ -55,22 +64,27 @@ Jag har nu skapat mina virtuella maskiner med Vagrant och kan se dom i min Virtu
 
 
 Jag kan se och undersöka statusen på mina virtuella maskiner som jag skapat med Vagrant genom:
-```
+
+```powershell
 vagrant status
 ```
+
 ![vagrant status](images/Vagrant_machines.png)
 
 Vagrant har nu automatiskt skapat användaren *vagrant* samt privata SHH-nycklar.  <br>
 *SSH-nycklarna finns här:<br>
 .vagrant/machines/<maskin>/virtualbox/private_key*<br>
 Jag kan använda följande kommando (i Vagrant-mappen) för att få mer information om respektive SSH-anslutning:
-```
+
+```powershell
 vagrant ssh-config
 ```
+
 ![SSH-config](images/Vagrant_ssh_config.png)
 
 Jag kan gå in på respektive VM genom att stå i min Vagrant-mapp *(~/corpITshare/01_Vagrant/)* och där använda SSH.
 Exemplevis:
-```
+
+```bash
 vagrant ssh corpIT-nfs-server
 ```
