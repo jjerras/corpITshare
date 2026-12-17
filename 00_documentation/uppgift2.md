@@ -1,6 +1,6 @@
 # Uppgift 2 - Vagrant
-## Virtual Machine and server setup
-### Skapa virituell maskin med Vagrant
+## Virtual Machine and server setup - Infrastructure as code
+### Skapa virtuell maskin med Vagrant
 - För information och nedladdning av Vagrant följ denna länk:
 https://developer.hashicorp.com/vagrant/docs/installation
 ![validate vagrant](images/Vagrant_validate.png)<br>
@@ -18,7 +18,7 @@ VMS = [
 Vagrant.configure("2") do |config|
   # Officiell Oracle Linux 10 (x86_64 för Windows/Intel/AMD) direkt från Oracle
   config.vm.box = "oraclelinux/10"
-  config.vm.box_url = "https://github.io"
+  config.vm.box_url = "https://github.io
 
   # Stäng av synkad mapp för snabbare uppstart utan Guest Additions-strul
   config.vm.synced_folder ".", "/vagrant", disabled: true
@@ -51,7 +51,14 @@ vagrant up
 
 Jag har nu skapat mina virtuella maskiner med Vagrant och kan se dom i min VirtualBox.
 
-![alt text](images/Vagrant_VMs.png)
+![Vagrant_Virtual box](images/Vagrant_VMs.png)
+
+
+Jag kan se och undersöka statusen på mina virtuella maskiner som jag skapat med Vagrant genom:
+```
+vagrant status
+```
+![vagrant status](images/Vagrant_machines.png)
 
 Vagrant har nu automatiskt skapat användaren *vagrant* samt privata SHH-nycklar.  <br>
 *SSH-nycklarna finns här:<br>
@@ -62,7 +69,7 @@ vagrant ssh-config
 ```
 ![SSH-config](images/Vagrant_ssh_config.png)
 
-Jag kan gå in på respektive VM genom att så i min Vagrant-mapp *(~/corpITshare/01_Vagrant/)* och där använda SSH.
+Jag kan gå in på respektive VM genom att stå i min Vagrant-mapp *(~/corpITshare/01_Vagrant/)* och där använda SSH.
 Exemplevis:
 ```
 vagrant ssh corpIT-nfs-server
