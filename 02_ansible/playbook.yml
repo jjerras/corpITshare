@@ -1,0 +1,144 @@
+---
+- name: Konfigurera NFS-server (corpITshare)
+  hosts: nfs_server
+  become: true
+  tasks:
+    - name: Installera nfs-utils
+      ansible.builtin.dnf:
+        name: nfs-utils
+        state: present
+
+    - name: Skapa gruppen corpit med GID 2000
+      ansible.builtin.group:
+        name: corpit
+        gid: 2000
+        state: present
+
+    - name: Lägg till användaren vagrant i gruppen corpit
+      ansible.builtin.user:
+        name: vagrant
+        groups: corpit
+        append: true
+
+    - name: Skapa den delade mappen /srv/nfs/corpITshare
+      ansible.builtin.file:
+        path: /srv/nfs/corpITshare
+        state: directory
+        owner: nobody
+        group: corpit
+        mode: '2777'
+
+    - name: Lägg till utdelningen i /etc/exports
+      ansible.builtin.lineinfile:
+        path: /etc/exports
+        line: '/srv/nfs/corpITshare 192.168.56.0/24(rw,sync,no_subtree_check)'
+        create: true
+      notify: Ladda om NFS-exports
+
+    - name: Starta och aktivera nfs-server
+      ansible.builtin.service:
+        name: nfs-server
+        state: started
+        enabled: true
+        
+    - name: Starta och aktivera firewalld
+      ansible.builtin.service:
+        name: firewalld
+        state: started
+        enabled: true
+
+    - name: Öppna brandväggen för NFS-tjänster
+      ansible.posix.firewalld:
+        service: "{{ item }}"
+        permanent: true
+        state: enabled
+        immediate: true
+      loop:
+        - nfs
+        - mountd
+        - rpc-bind
+    - name: Installera Samba-paket
+      ansible.builtin.dnf:
+        name:
+          - samba
+          - samba-client
+        state: present
+    - name: Tillåt Samba i SELinux (sätt rätt kontext på delad mapp)
+      ansible.builtin.command: chcon -t samba_share_t -R /srv/nfs/corpITshare
+      changed_when: true
+
+    - name: Konfigurera Samba-utdelning i /etc/samba/smb.conf
+      ansible.builtin.blockinfile:
+        path: /etc/samba/smb.conf
+        block: |
+          [corpITshare]
+             path = /srv/nfs/corpITshare
+             valid users = vagrant
+             read only = no
+             browsable = yes
+             writable = yes
+             create mask = 0775
+             directory mask = 2775
+             force group = corpit
+      notify: Starta om Samba
+
+    - name: Skapa Samba-lösenord för användaren vagrant
+      ansible.builtin.shell: printf "vagrant\nvagrant\n" | smbpasswd -s -a vagrant
+      changed_when: true
+
+    - name: Starta och aktivera Samba-tjänsten (smb)
+      ansible.builtin.service:
+        name: smb
+        state: started
+        enabled: true
+
+    - name: Öppna brandväggen för Samba
+      ansible.posix.firewalld:
+        service: samba
+        permanent: true
+        state: enabled
+        immediate: true
+
+  handlers:
+    - name: Ladda om NFS-exports
+      ansible.builtin.command: exportfs -ra
+
+    - name: Starta om Samba
+      ansible.builtin.service:
+        name: smb
+        state: restarted
+
+- name: Konfigurera NFS-klienter
+  hosts: nfs_clients
+  become: true
+  tasks:
+    - name: Installera nfs-utils
+      ansible.builtin.dnf:
+        name: nfs-utils
+        state: present
+
+    - name: Skapa gruppen corpit med GID 2000
+      ansible.builtin.group:
+        name: corpit
+        gid: 2000
+        state: present
+
+    - name: Lägg till användaren vagrant i gruppen corpit
+      ansible.builtin.user:
+        name: vagrant
+        groups: corpit
+        append: true
+
+    - name: Skapa monteringspunkten /mnt/corpITshare
+      ansible.builtin.file:
+        path: /mnt/corpITshare
+        state: directory
+        mode: '0777'
+
+    - name: Montera NFS-utdelningen och lägg in i /etc/fstab
+      ansible.posix.mount:
+        path: /mnt/corpITshare
+        src: 192.168.56.20:/srv/nfs/corpITshare
+        fstype: nfs
+        opts: defaults
+        state: mounted
