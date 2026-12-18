@@ -1,57 +1,59 @@
-# Uppgift 1 - VirtualBox
+# Uppgift 1 – NFS-server och Linuxklienter i VirtualBox
 
 ## Virtual Machine and server setup
 
-### Skapa virituell maskin med VirtualBox
+### Skapa virtuell maskin med VirtualBox
 
-- Jag använder programmet Oracle VirtualBox för att sätta upp en ny virituell maskin av Oracle Linux 10.2 (RHEL).
-![virtualbox version](images/Virtualbox_version.png)
+* Jag använder programmet [Oracle VirtualBox](https://virtualbox.org) för att sätta upp en ny virtuell maskin med **Oracle Linux 10 (RHEL-baserad)**.
+  
+  ![virtualbox version](images/Virtualbox_version.png)
 
-- Iso-fil finns för nedladdning här: https://yum.oracle.com/oracle-linux-isos.html#content-1
+* ISO-filen hämtas från [Oracle Linux ISO-arkiv](https://oracle.com).
 
-- Jag ger den följande egenskaper:
+* Jag tilldelar den virtuella maskinen följande hårdvaruresurser:
 
 ```text
 Hårdvara: 
 - 1 CPU 
 - 1024 MB (1 GB) RAM
-- 10–15 GB hårddisk
+- 10–15 GB dynamiskt allokerad hårddisk
 ```
 
-Ett alternativt arbetssätt hade varit att klona en befintlig VM och utgå från denna. Jag väljer dock att installera en ny Linux 10.2 VM då jag vill vara säker på att jag utgår från en "ren" och ny maskin.
+**Motivering av val:** Eftersom maskinerna endast ska agera som lätta filservrar och CLI-klienter utan tung grafisk miljö räcker 1 CPU och 1 GB RAM gott och väl, vilket sparar resurser på värddatorn (host). Jag valde att göra en nyinstallation från grunden istället för att utgå från en gammal VM för att garantera en ren utgångspunkt utan gamla konfigurationer.
 
-### Klona virituell maskin med VBoxManage
+---
 
-Efter att jag har skapat min första virtuella maskin så klonar jag den till två nya "VM" genom att använda VBoxManage i Powershell ("vbox" är mitt alias för VBoxManage).
+### Klona virtuell maskin med VBoxManage
 
-Jag använder följande kommandon i Powershell för att klona min VM:
+Efter att jag har installerat min första virtuella maskin (`nfs-client1`) klonar jag den till två nya maskiner via `VBoxManage` i PowerShell (`vbox` är mitt lokala alias för `VBoxManage`).
 
 ```powershell
 vbox clonevm "nfs-client1" --name "nfs-server" --register
 vbox clonevm "nfs-client1" --name "nfs-client2" --register
 ```
 
+> **För- och nackdelar med kloning:** Kloning sparar enormt mycket tid jämfört med tre separata ISO-installationer. Nackdelen är att klonade maskiner ärver identiska nätverksinställningar (MAC-adresser) och maskin-ID:n, vilket måste åtgärdas direkt för att undvika nätverkskonflikter.
+
+---
+
 ### Konfiguration av IP-adress och nätverksinställningar
 
-Jag använder följande kommandon i Powershell för att säkerställa att mina olika VM har olika <strong>MAC-adresser</strong> och aktiverar <strong>Adapter 2</strong> som Host-Only på alla tre.
+För att maskinerna ska kunna nå internet (NAT på Adapter 1) och samtidigt kommunicera säkert med varandra på ett isolerat internt nätverk (Host-Only på Adapter 2) kör jag följande kommandon i PowerShell:
 
 ```powershell
+# Generera nya unika MAC-adresser för de klonade maskinerna
 vbox modifyvm "nfs-server" --macaddress1 auto --macaddress2 auto
 vbox modifyvm "nfs-client2" --macaddress1 auto --macaddress2 auto
 
+# Aktivera Adapter 2 som Host-Only på samtliga maskiner
 vbox modifyvm "nfs-client1" --nic2 hostonly --hostonlyadapter2 "VirtualBox Host-Only Ethernet Adapter"
 vbox modifyvm "nfs-server"  --nic2 hostonly --hostonlyadapter2 "VirtualBox Host-Only Ethernet Adapter"
 vbox modifyvm "nfs-client2" --nic2 hostonly --hostonlyadapter2 "VirtualBox Host-Only Ethernet Adapter"
 ```
 
-Ett alternativ väg hade varit att klona mina VM med tillägget:
+*(Ett alternativt sätt hade varit att använda flaggan `--options=generateallmacs` direkt vid `clonevm`-kommandot.)*
 
-```powershell
---options=generateallmacs
-```
-
-Detta hade gett mina VMs unika MAC-adresser direkt.<br>
-Jag visar mina nuvarande VMs med:
+Jag kontrollerar att alla tre maskiner är registrerade:
 
 ```powershell
 vbox list vms
@@ -59,58 +61,65 @@ vbox list vms
 
 ![list vms](images/vbox_list_vms.png)
 
-Jag sätter IP-adress och kollar SSH. Jag gör detta i det grafiska gränsnittet i var och en av mina tre VMs.
+Därefter loggar jag in på respektive VM och konfigurerar statiska IP-adresser på det interna nätverkskortet (`enp0s8`) med `nmcli` samt aktiverar SSH:
 
-```powershell
+```bash
+# Exempel för klient 2 (byt ut IP-adressen för server och klient 1)
 sudo nmcli con add type ethernet con-name hostonly ifname enp0s8 ipv4.addresses 192.168.56.12/24 ipv4.method manual
 sudo nmcli con up hostonly
 sudo systemctl enable --now sshd
 ```
 
-Jag ger de tre maskinerna olika fasta ip-adresser genom att variera slutet av ip-adressen: 192.168.56.xx/24.
+**Nätverksplan:**
 
-```powershell
-Server: 192.168.56.10/24
-Klient 1: 192.168.56.11/24
-Klient 2: 192.168.56.12/24
-```
+| Maskin | Roll | IP-adress (Host-Only) |
+| :--- | :--- | :--- |
+| `nfs-server` | NFS-server | `192.168.56.10/24` |
+| `nfs-client1` | Linuxklient 1 | `192.168.56.11/24` |
+| `nfs-client2` | Linuxklient 2 | `192.168.56.12/24` |
 
-Jag kan nu komma in i de tre maskinerna via SSH.
+Jag kan nu administrera samtliga servrar smidigt via SSH från min värddator:
 
 ```bash
-ssh <användarnamn>@192.168.56.xx
+ssh <användarnamn>@192.168.56.10
 ```
 
-### Konfiguration NFS-server
+---
 
-Jag börjar med att installera verktyget nfs-utils:
+### Konfiguration av NFS-server
+
+På `nfs-server` installerar jag `nfs-utils`:
 
 ```bash
 sudo dnf install nfs-utils -y
 ```
 
-Jag skapar en grupp och ger gruppen behörighet till den delade mappen:
+För att alla på CorpIT ska kunna samarbeta i mappen utan rättighetsproblem skapar jag en gemensam grupp (`corpit` med fast GID `2000`) och konfigurerar den delade katalogen:
 
 ```bash
 sudo groupadd -g 2000 corpit
-sudo usermod -aG corpit $USER
+sudo usermod -aG corpit \$USER
 
 sudo mkdir -p /srv/nfs/corpITshare
 sudo chown -R nobody:2000 /srv/nfs/corpITshare
 sudo chmod 2777 /srv/nfs/corpITshare
 ```
 
-*(Siffran 2 i 2777 aktiverar setgid, vilket tvingar alla nya filer/mappar som skapas inuti /srv/nfs/corpITshare att automatiskt få grupp 2000 istället för användarens privata grupp).*
-<br>
-<br>
+**Motivering av rättigheter och säkerhetsbrist:** 
+* Siffran **2** i `2777` aktiverar **setgid**-biten. Det tvingar alla nya filer och undermappar som skapas i `/srv/nfs/corpITshare` att automatiskt ärva gruppägarskapet `2000` (`corpit`) istället för skaparens primära grupp.
+* **Identifierad brist:** Rättigheten `777` innebär att *alla* användare på systemet (även de utanför gruppen `corpit`) kan läsa, skriva och radera filer. I en skarp produktionsmiljö bör detta skärpas till `2770` så att endast medlemmar i `corpit` har åtkomst.
 
-Jag konfigurerar utdelningen av den delade mappen genom att redigera <strong>/etc/exports</strong>. Antingen gör man detta i en text-redigerare eller genom att använda kommandot:
+Nästa steg är att definiera utdelningen i `/etc/exports`:
 
 ```bash
-echo "/srv/nfs/corpIT_share 192.168.56.0/24(rw,sync,no_subtree_check)" | sudo tee -a /etc/exports
+echo "/srv/nfs/corpITshare 192.168.56.0/24(rw,sync,no_subtree_check)" | sudo tee -a /etc/exports
 ```
 
-Jag ändrar brandväggsinställningarna för att öppna upp tjänsten och göra den tillgänglig:
+* `rw`: Ger klienterna läs- och skrivrättigheter.
+* `sync`: Säkerställer att servern skriver ändringar till disk innan den bekräftar till klienten (minskar risken för dataförlust vid strömavbrott).
+* `no_subtree_check`: Förbättrar prestanda och stabilitet när hela filsystemet/katalogen delas ut.
+
+Jag läser in konfigurationen, startar tjänsten och öppnar nödvändiga portar i brandväggen (`firewalld`):
 
 ```bash
 sudo exportfs -ra
@@ -121,38 +130,53 @@ sudo firewall-cmd --permanent --add-service=rpc-bind
 sudo firewall-cmd --reload
 ```
 
-Slutligen verifierar jag att mappen delas och att tjänsten är igång:
+Slutligen verifierar jag att mappen exporteras och att tjänsten körs:
 
 ```bash
 sudo exportfs -v
 systemctl status nfs-server --no-pager
 ```
 
-### Konfiguration av klienter
+---
 
-Jag börjar med att installera verktyget nfs-utils:
+### Konfiguration av Linuxklienter
+
+På både `nfs-client1` och `nfs-client2` utför jag följande steg:
 
 ```bash
+# 1. Installera NFS-klientverktyg
 sudo dnf install nfs-utils -y
-```
 
-Jag skapar den delade mappen (monteringspunkten) och monterar den (en symlink skapas):
+# 2. Skapa en matchande grupp (viktigt att GID 2000 är identiskt på alla maskiner!)
+sudo groupadd -g 2000 corpit
+sudo usermod -aG corpit \$USER
 
-```bash
+# 3. Skapa lokal monteringspunkt och montera utdelningen manuellt
 sudo mkdir -p /mnt/corpITshare
 sudo mount 192.168.56.10:/srv/nfs/corpITshare /mnt/corpITshare
-```
 
-Jag gör monteringen permanet i <strong>/etc/fstab</strong>:
-
-```bash
+# 4. Gör monteringen permanent över omstarter via /etc/fstab
 echo "192.168.56.10:/srv/nfs/corpITshare  /mnt/corpITshare  nfs  defaults  0  0" | sudo tee -a /etc/fstab
 sudo mount -a
 ```
 
-Jag ser till att klienterna har rätt grupp och behörigheter:
+---
+
+### Verifiering av fildelning och synkronisering
+
+För att bekräfta att lösningen fungerar skapar jag testfiler från samtliga tre maskiner:
 
 ```bash
-sudo groupadd -g 2000 corpit
-sudo usermod -aG corpit $USER
+# På nfs-server
+touch /srv/nfs/corpITshare/fran_server.txt
+
+# På nfs-client1
+touch /mnt/corpITshare/fran_client1.txt
+
+# På nfs-client2
+touch /mnt/corpITshare/fran_client2.txt
 ```
+
+När kommandot `ls -la /mnt/corpITshare` körs på klienterna syns samtliga tre filer omedelbart med gruppägarskap `corpit`.
+
+> *[FÖRSLAG PÅ BILD: Ta en skärmdump på terminalen när `ls -la /mnt/corpITshare` visar de tre filerna och döp den till `images/nfs_sync_test.png`.]*

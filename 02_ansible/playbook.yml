@@ -1,37 +1,64 @@
 ---
-- name: Konfigurera NFS-server (corpITshare)
+- name: Konfigurera NFS- och Samba-server (corpITshare)
   hosts: nfs_server
   become: true
   tasks:
-    - name: Installera nfs-utils
+    - name: Installera NFS- och ACL-paket
       ansible.builtin.dnf:
-        name: nfs-utils
+        name:
+          - nfs-utils
+          - acl
         state: present
 
-    - name: Skapa gruppen corpit med GID 2000
+    - name: Skapa delad grupp ({{ nfs_group }})
       ansible.builtin.group:
-        name: corpit
-        gid: 2000
+        name: "{{ nfs_group }}"
+        gid: "{{ nfs_gid }}"
         state: present
 
-    - name: Lägg till användaren vagrant i gruppen corpit
+    - name: Lägg till användaren vagrant i gruppen {{ nfs_group }}
       ansible.builtin.user:
         name: vagrant
-        groups: corpit
+        groups: "{{ nfs_group }}"
         append: true
 
-    - name: Skapa den delade mappen /srv/nfs/corpITshare
+    - name: Säkerställ rättigheter på föräldramappen /srv/nfs
       ansible.builtin.file:
-        path: /srv/nfs/corpITshare
+        path: /srv/nfs
         state: directory
-        owner: nobody
-        group: corpit
-        mode: '2777'
+        owner: root
+        group: root
+        mode: "0755"
 
-    - name: Lägg till utdelningen i /etc/exports
+    - name: Skapa delad katalog med setgid (2770)
+      ansible.builtin.file:
+        path: "{{ nfs_export_path }}"
+        state: directory
+        owner: root
+        group: "{{ nfs_group }}"
+        mode: "2770"
+
+    - name: Sätt grupp-ACL (rwx) på själva katalogen
+      ansible.posix.acl:
+        path: "{{ nfs_export_path }}"
+        entity: "{{ nfs_group }}"
+        etype: group
+        permissions: rwx
+        state: present
+
+    - name: Sätt standard-ACL så att nya filer/mappar ärver grupp-rwx
+      ansible.posix.acl:
+        path: "{{ nfs_export_path }}"
+        entity: "{{ nfs_group }}"
+        etype: group
+        permissions: rwx
+        default: true
+        state: present
+
+    - name: Konfigurera utdelningen i /etc/exports
       ansible.builtin.lineinfile:
         path: /etc/exports
-        line: '/srv/nfs/corpITshare 192.168.56.0/24(rw,sync,no_subtree_check)'
+        line: "{{ nfs_export_path }} {{ nfs_network }}(rw,sync,no_subtree_check)"
         create: true
       notify: Ladda om NFS-exports
 
@@ -40,7 +67,7 @@
         name: nfs-server
         state: started
         enabled: true
-        
+
     - name: Starta och aktivera firewalld
       ansible.builtin.service:
         name: firewalld
@@ -57,29 +84,32 @@
         - nfs
         - mountd
         - rpc-bind
+
+    # --- BONUS: Samba för Windows/macOS ---
     - name: Installera Samba-paket
       ansible.builtin.dnf:
         name:
           - samba
           - samba-client
         state: present
-    - name: Tillåt Samba i SELinux (sätt rätt kontext på delad mapp)
-      ansible.builtin.command: chcon -t samba_share_t -R /srv/nfs/corpITshare
+
+    - name: Tillåt Samba i SELinux (sätt kontext samba_share_t)
+      ansible.builtin.command: chcon -t samba_share_t -R {{ nfs_export_path }}
       changed_when: true
 
     - name: Konfigurera Samba-utdelning i /etc/samba/smb.conf
       ansible.builtin.blockinfile:
         path: /etc/samba/smb.conf
         block: |
-          [corpITshare]
-             path = /srv/nfs/corpITshare
+          [{{ samba_share_name }}]
+             path = {{ nfs_export_path }}
              valid users = vagrant
              read only = no
              browsable = yes
              writable = yes
              create mask = 0775
              directory mask = 2775
-             force group = corpit
+             force group = {{ nfs_group }}
       notify: Starta om Samba
 
     - name: Skapa Samba-lösenord för användaren vagrant
@@ -117,28 +147,27 @@
         name: nfs-utils
         state: present
 
-    - name: Skapa gruppen corpit med GID 2000
+    - name: Skapa delad grupp (samma GID som servern)
       ansible.builtin.group:
-        name: corpit
-        gid: 2000
+        name: "{{ nfs_group }}"
+        gid: "{{ nfs_gid }}"
         state: present
 
-    - name: Lägg till användaren vagrant i gruppen corpit
+    - name: Lägg till användaren vagrant i gruppen {{ nfs_group }}
       ansible.builtin.user:
         name: vagrant
-        groups: corpit
+        groups: "{{ nfs_group }}"
         append: true
 
-    - name: Skapa monteringspunkten /mnt/corpITshare
+    - name: Skapa monteringspunkten {{ nfs_mount_path }}
       ansible.builtin.file:
-        path: /mnt/corpITshare
+        path: "{{ nfs_mount_path }}"
         state: directory
-        mode: '0777'
 
-    - name: Montera NFS-utdelningen och lägg in i /etc/fstab
+    - name: Montera NFS-utdelningen permanent i /etc/fstab
       ansible.posix.mount:
-        path: /mnt/corpITshare
-        src: 192.168.56.20:/srv/nfs/corpITshare
+        src: "{{ nfs_server_ip }}:{{ nfs_export_path }}"
+        path: "{{ nfs_mount_path }}"
         fstype: nfs
-        opts: defaults
+        opts: defaults,_netdev
         state: mounted
