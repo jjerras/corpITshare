@@ -9,7 +9,7 @@
 | **Tidsåtgång** | Långsam (ISO-installation, manuell kloning, manuell IP-konfiguration). | Snabb (ett kommando sätter upp hela klustret). |
 | **Reproducerbarhet** | Låg – risk för att glömma ett steg eller skriva fel IP-adress. | Hög – hela infrastrukturen är versionshanterad i kod (`Vagrantfile`). |
 | **Återställning** | Kräver manuell ominstallation om något går fel. | Kan rivas och byggas upp på nytt på 2 minuter (`vagrant destroy -f && vagrant up`). |
-| **Inlärningströskel** | Låg – visuellt och rakt på sak i VirtualBox. | Medel – kräver först
+| **Inlärningströskel** | Låg – visuellt och rakt på sak i VirtualBox. | Medel – kräver först viss förkunskap/förståelse.
 
 * **Från manuellt arbete till Infrastructure as Code:** Att först sätta upp miljön manuellt i VirtualBox (Uppgift 1) gav en tydlig förståelse för hur nätverkskort, MAC-adresser, `/etc/exports` och `/etc/fstab` hänger ihop under huven. När jag sedan gick över till Vagrant och Ansible blev vinsten med automatisering uppenbar – en hel miljö som tog över en timme att bygga manuellt kunde nu rivas och återskapas identiskt på några minuter.
 

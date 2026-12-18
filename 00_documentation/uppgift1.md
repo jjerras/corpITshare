@@ -98,7 +98,7 @@ För att alla på CorpIT ska kunna samarbeta i mappen utan rättighetsproblem sk
 
 ```bash
 sudo groupadd -g 2000 corpit
-sudo usermod -aG corpit \$USER
+sudo usermod -aG corpit "$USER"
 
 sudo mkdir -p /srv/nfs/corpITshare
 sudo chown -R nobody:2000 /srv/nfs/corpITshare
@@ -149,7 +149,7 @@ sudo dnf install nfs-utils -y
 
 # 2. Skapa en matchande grupp (viktigt att GID 2000 är identiskt på alla maskiner!)
 sudo groupadd -g 2000 corpit
-sudo usermod -aG corpit \$USER
+sudo usermod -aG corpit "$USER"
 
 # 3. Skapa lokal monteringspunkt och montera utdelningen manuellt
 sudo mkdir -p /mnt/corpITshare
