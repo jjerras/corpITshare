@@ -30,7 +30,7 @@ För att lösningen ska fungera smidigt i en labbmiljö har vissa medvetna före
 | **Filrättigheter** | `mode: '2777'` på `/srv/nfs/corpITshare` | *Alla* lokala användare på servern (även utanför gruppen `corpit`) kan läsa och radera filer. | Skärp rättigheterna till `2770` så att endast ägare och gruppen `corpit` har åtkomst. |
 | **Lösenordshantering** | Klartextlösenord (`vagrant`) i `playbook.yml` | Känsliga uppgifter exponeras i Git-historiken. | Kryptera lösenord med **Ansible Vault**. |
 | **Idempotens i Ansible** | `command` och `shell` med `changed_when: true` (`chcon`, `smbpasswd`) | Rapporteras alltid som `changed` vid varje körning, även när inget har ändrats. | Använd den idempotenta modulen `community.general.sefcontext` + `restorecon` istället för `chcon`. |
-| **SSH-säkerhet** | `StrictHostKeyChecking=no` och `+ssh-rsa` i `inventory.ini` | Öppnar teoretiskt för Man-in-the-Middle-attacker och använder föråldrad krypteringsalgoritm. | Generera moderna **Ed25519**-nyckelpar och hantera `known_hosts` kontrollerat. |
+| **SSH-säkerhet** | `StrictHostKeyChecking=no` och `+ssh-rsa` i `inventory.ini` | Öppnar teoretiskt för Man-in-the-Middle-attacker och använder föråldrad krypteringsalgoritm. `+ssh-rsa` möjliggör äldre signaturer men används det inte kan det ändras. | Generera moderna **Ed25519**-nyckelpar och hantera `known_hosts` kontrollerat. |
 | **NFS-autentisering** | IP-baserad åtkomst (`192.168.56.0/24`) i `/etc/exports` | Varje maskin som får en IP-adress i subnätet kan montera utdelningen; trafiken är okrypterad. | Inför **NFSv4 med Kerberos (`sec=krb5p`)** för stark autentisering och krypterad filöverföring. |
 
 ---

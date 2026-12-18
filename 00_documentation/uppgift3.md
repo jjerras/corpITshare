@@ -9,6 +9,10 @@ Med Vagrant har vi automatiserat själva infrastrukturen (de tre virtuella maski
 #### Varför Ansible?
 • Idempotens: Ansible strävar efter att beskriva ett önskat tillstånd snarare än bara en lista med kommandon. Om ett paket, en grupp eller en montering redan är på plats gör Ansible ingenting.
 
+I min playbook är allt idempotent förutom:
+- chcon
+- smbpasswd
+
 • Agentlöst: Ingen extra mjukvara behöver installeras på servrarna i förväg – all kommunikation sker krypterat över vanlig SSH.
 
 Jag använder mig av följande versioner relaterat till Ansible.
@@ -70,7 +74,7 @@ Motivering av nyckelinställningar i inventory.ini:
 
 • Centraliserade variabler: Om CorpIT i framtiden vill byta sökväg, subnät eller gruppnamn ändras det på ett ställe i inventory.ini istället för i dussintals rader i playbook.yml.
 
-• +ssh-rsa: Vagrants inbyggda nyckelpar använder äldre RSA-signaturer som moderna OpenSSH-klienter i Ubuntu 24.04/WSL2 nekar som standard. Genom att tillåta +ssh-rsa undviker vi handskakningsfel vid SSH-anslutning.
+• +ssh-rsa: Vagrants inbyggda nyckelpar använder äldre RSA-signaturer som moderna OpenSSH-klienter i Ubuntu 24.04/WSL2 nekar som standard. Genom att tillåta +ssh-rsa undviker vi handskakningsfel vid SSH-anslutning. I en miljö med endast nyare signaturer bör denna inställning ändras för att stärka säkerheten.
 
 • StrictHostKeyChecking=no: Förhindrar att Ansible stannar och väntar på interaktiv bekräftelse av fingeravtryck (fingerprint) första gången nya Vagrant-maskiner startas.
 

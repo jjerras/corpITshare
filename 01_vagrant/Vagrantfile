@@ -9,12 +9,12 @@ VMS = [
 ]
 
 Vagrant.configure("2") do |config|
+  
   # Officiell Oracle Linux 10 (x86_64 för Windows/Intel/AMD) direkt från Oracle
 config.vm.box = "oraclelinux/10"
-config.vm.box_url = 
-
-
+config.vm.box_url = "https://oracle.github.io/vagrant-projects/boxes/oraclelinux/10.json"
   # Stäng av synkad mapp för snabbare uppstart utan Guest Additions-strul
+
   config.vm.synced_folder ".", "/vagrant", disabled: true
 
   # Generella hårdvaruinställningar i VirtualBox

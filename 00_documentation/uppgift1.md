@@ -32,7 +32,13 @@ vbox clonevm "nfs-client1" --name "nfs-server" --register
 vbox clonevm "nfs-client1" --name "nfs-client2" --register
 ```
 
-> **För- och nackdelar med kloning:** Kloning sparar enormt mycket tid jämfört med tre separata ISO-installationer. Nackdelen är att klonade maskiner ärver identiska nätverksinställningar (MAC-adresser) och maskin-ID:n, vilket måste åtgärdas direkt för att undvika nätverkskonflikter.
+> **För- och nackdelar med kloning:** Kloning sparar enormt mycket tid jämfört med tre separata ISO-installationer. Nackdelen är att klonade maskiner kan ärva identiska nätverksinställningar (MAC-adresser) och maskin-ID:n, vilket måste åtgärdas direkt för att undvika nätverkskonflikter. Detta ska dock inte vara fallet i Virtual Box. Skulle MAC-adresserna trots allt vara samma så använd följande kommando:
+
+```powershell
+# Generera nya unika MAC-adresser för de klonade maskinerna
+vbox modifyvm "nfs-server" --macaddress1 auto --macaddress2 auto
+vbox modifyvm "nfs-client2" --macaddress1 auto --macaddress2 auto
+```
 
 ---
 
@@ -41,17 +47,11 @@ vbox clonevm "nfs-client1" --name "nfs-client2" --register
 För att maskinerna ska kunna nå internet (NAT på Adapter 1) och samtidigt kommunicera säkert med varandra på ett isolerat internt nätverk (Host-Only på Adapter 2) kör jag följande kommandon i PowerShell:
 
 ```powershell
-# Generera nya unika MAC-adresser för de klonade maskinerna
-vbox modifyvm "nfs-server" --macaddress1 auto --macaddress2 auto
-vbox modifyvm "nfs-client2" --macaddress1 auto --macaddress2 auto
-
 # Aktivera Adapter 2 som Host-Only på samtliga maskiner
 vbox modifyvm "nfs-client1" --nic2 hostonly --hostonlyadapter2 "VirtualBox Host-Only Ethernet Adapter"
 vbox modifyvm "nfs-server"  --nic2 hostonly --hostonlyadapter2 "VirtualBox Host-Only Ethernet Adapter"
 vbox modifyvm "nfs-client2" --nic2 hostonly --hostonlyadapter2 "VirtualBox Host-Only Ethernet Adapter"
 ```
-
-*(Ett alternativt sätt hade varit att använda flaggan `--options=generateallmacs` direkt vid `clonevm`-kommandot.)*
 
 Jag kontrollerar att alla tre maskiner är registrerade:
 
@@ -60,6 +60,14 @@ vbox list vms
 ```
 
 ![list vms](images/vbox_list_vms.png)
+
+Jag använder följande kommando för att bl.a. se vilka porta och ip-adresser som jag använder:
+
+```powershell
+vagrant ssh config
+```
+![alt text](images/vagrant_ssh_config2.png)
+
 
 Därefter loggar jag in på respektive VM och konfigurerar statiska IP-adresser på det interna nätverkskortet (`enp0s8`) med `nmcli` samt aktiverar SSH:
 
