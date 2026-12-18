@@ -4,14 +4,18 @@
 
 ### Konfigurera virtuella maskiner med Ansible
 
-Med Vagrant har vi automatiserat själva infrastrukturen (de tre virtuella maskinerna). Nästa steg är att automatisera konfigurationen och tjänsterna inuti maskinerna med Red Hat Ansible.
+Med Vagrant har vi automatiserat själva infrastrukturen (de tre virtuella maskinerna). Nästa steg är att automatisera konfigurationen och tjänsterna inuti maskinerna med **Red Hat Ansible**.
 
 #### Varför Ansible?
 • Idempotens: Ansible strävar efter att beskriva ett önskat tillstånd snarare än bara en lista med kommandon. Om ett paket, en grupp eller en montering redan är på plats gör Ansible ingenting.
+
 • Agentlöst: Ingen extra mjukvara behöver installeras på servrarna i förväg – all kommunikation sker krypterat över vanlig SSH.
 
-#### Förberedelser i Ubuntu (WSL2)
+Jag använder mig av följande versioner relaterat till Ansible.
 
+![Ansible version](images/ansible_version.png)
+
+#### Förberedelser i Ubuntu (WSL2)
 
 1. Starta Ubuntu i Windows
 
@@ -21,6 +25,7 @@ Eftersom Ansible kräver en Linux- eller Unix-miljö som kontrollnod använder j
 
 Vagrant skapar unika privata SSH-nycklar på Windows-filsystemet (/mnt/d/...), vilket gör att Linux tolkar dem med öppna rättigheter (0777). SSH blockerar då anslutningen av säkerhetsskäl med varningen UNPROTECTED PRIVATE KEY FILE.
 Jag löser detta genom att kopiera nycklarna till Linux-filsystemet i WSL2 och begränsa rättigheterna till enbart ägaren (chmod 600):
+
 ```bash
 mkdir -p ~/.vagrant_keys
 cp /mnt/d/06_dba_utbildning/02_Linux/Linux2/corpITshare/01_vagrant/.vagrant/machines/corpIT-nfs-server/virtualbox/private_key ~/.vagrant_keys/server_key
@@ -36,6 +41,7 @@ Eftersom WSL2 körs bakom en separat virtuell nätverksbrygga mot Windows använ
 ### Ansible Inventory (02_ansible/inventory.ini)
 
 För att följa principen DRY (Don't Repeat Yourself) och slippa hårdkoda sökvägar, IP-adresser och grupp-ID på flera ställen i koden samlar jag alla variabler under [all:vars] i inventory.ini:
+
 ```ini
 [nfs_server]
 corpIT-nfs-server ansible_host=127.0.0.1 ansible_port=2200 ansible_ssh_private_key_file=~/.vagrant_keys/server_key
@@ -206,6 +212,14 @@ Under arbetets gång förfinades konfigurationen utifrån följande säkerhets- 
 1. Skärpta katalogrättigheter (2770 istället för 2777): I Uppgift 1 användes 2777, vilket gav alla användare på systemet åtkomst. Genom att ändra till owner: root, group: corpit och mode: "2770" stängs obehöriga användare ute samtidigt som setgid-biten (2) tvingar alla nya filer att ärva gruppen corpit.
 
 2. Dubbla ACL-regler (acl-paketet + ansible.posix.acl): I Linux har nya filer normalt rättigheten 644 (-rw-r--r--) på grund av standard-umask, vilket hindrar kollegor i samma grupp från att redigera varandras filer. Genom att installera paketet acl och sätta både en aktiv grupp-ACL (state: present) och en standard-ACL (default: true) tvingas alla nya filer och undermappar att automatiskt ge full läs- och skrivrättighet (rwx) till hela corpit-gruppen (visas med + i ls -la, t.ex. -rw-rw-r--+).
+
+Så här såg mina behörigheter ut innan vi la till dessa ändringar:
+
+![alt text](images/behörigheter_tidigare.png)
+
+Här är ett exempel på hur de ser ut i den senaste versionen:
+
+![alt text](images/behörigheter.png)
 
 3. Nätverksberoende montering (_netdev): I /etc/fstab används monteringsflaggan defaults,_netdev. Flaggan _netdev talar om för operativsystemet att filsystemet kräver nätverksåtkomst och därför måste vänta tills nätverkskorten är aktiva vid omstart – annars riskerar klienterna att fastna i uppstartsfasen.
 

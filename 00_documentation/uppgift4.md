@@ -90,7 +90,11 @@ Lösning: Jag lade till en uppgift i playbook.yml som tilldelar katalogen SELinu
 För att ansluta till den delade mappen från värddatorn (Windows):
 1. Öppna Utforskaren (File Explorer).
 
-2. Ange serverns Host-Only-IP och utdelningsnamnet i adressfältet: \\192.168.56.20\corpITshare (alternativt via Anslut nätverksenhet).
+2. Ange serverns Host-Only-IP och utdelningsnamnet i adressfältet: 
+```text
+\\192.168.56.20\corpITshare 
+```
+*(alternativt via Anslut nätverksenhet).*
 
 3. Logga in med användarnamn vagrant och lösenord vagrant.
 Nu syns filerna som skapats av Linuxklienterna direkt i Windows, och nya filer som skapas i Windows synkas omedelbart tillbaka till Linuxklienterna:

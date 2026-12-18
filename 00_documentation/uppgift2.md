@@ -15,6 +15,7 @@ I Uppgift 1 märkte vi att manuell installation, kloning och nätverkskonfigurat
 ```ruby
 # 01_vagrant/Vagrantfile
 # Lista över maskinerna i corpITshare-klustret (egna IP-adresser så de inte krockar med Uppgift 1)
+
 VMS = [
   { name: "corpIT-nfs-server",  ip: "192.168.56.20" },
   { name: "corpIT-nfs-client1", ip: "192.168.56.21" },
@@ -52,7 +53,9 @@ end
 
 **Motivering av tekniska val i `Vagrantfile`:**
 * **Loop (`VMS.each`):** Istället för att upprepa samma kodblock tre gånger definierar vi maskinerna i en lista. Det följer principen *DRY (Don't Repeat Yourself)* och gör det trivialt att skala upp till fler klienter i framtiden.
+
 * **`synced_folder` avstängt:** Oracle Linux-boxar saknar ibland förinstallerade Guest Additions. Genom att stänga av Vagrants standarddelning slipper vi felmeddelanden vid uppstart och håller miljön ren.
+
 * **`--nictype2 virtio`:** Använder paravirtualiserade nätverkskort för bättre nätverksprestanda och stabilitet mellan gästmaskinerna.
 
 ---
@@ -79,7 +82,9 @@ vagrant status
 
 ![vagrant status](images/Vagrant_machines.png)
 
-Vagrant genererar automatiskt en unik privat SSH-nyckel för varje maskin under `.vagrant/machines/<maskin>/virtualbox/private_key` (vilken vi exkluderar från Git via `.gitignore`). För att inspektera exakt vilken port och nyckel som används kör jag:
+Vagrant genererar automatiskt en unik privat SSH-nyckel för varje maskin under `.vagrant/machines/<maskin>/virtualbox/private_key` (vilken vi exkluderar från Git via `.gitignore`). 
+
+För att inspektera exakt vilken port och nyckel som används kör jag:
 
 ```powershell
 vagrant ssh-config

@@ -178,5 +178,3 @@ touch /mnt/corpITshare/fran_client2.txt
 ```
 
 När kommandot `ls -la /mnt/corpITshare` körs på klienterna syns samtliga tre filer omedelbart med gruppägarskap `corpit`.
-
-> *[FÖRSLAG PÅ BILD: Ta en skärmdump på terminalen när `ls -la /mnt/corpITshare` visar de tre filerna och döp den till `images/nfs_sync_test.png`.]*

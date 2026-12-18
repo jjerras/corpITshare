@@ -12,8 +12,11 @@
 | **Inlärningströskel** | Låg – visuellt och rakt på sak i VirtualBox. | Medel – kräver först
 
 * **Från manuellt arbete till Infrastructure as Code:** Att först sätta upp miljön manuellt i VirtualBox (Uppgift 1) gav en tydlig förståelse för hur nätverkskort, MAC-adresser, `/etc/exports` och `/etc/fstab` hänger ihop under huven. När jag sedan gick över till Vagrant och Ansible blev vinsten med automatisering uppenbar – en hel miljö som tog över en timme att bygga manuellt kunde nu rivas och återskapas identiskt på några minuter.
+
 * **Nätverksbryggan och SSH mellan WSL2 och VirtualBox:** En konkret teknisk utmaning var att köra Ansible från Ubuntu (WSL2) mot VirtualBox-maskiner i Windows. Dels nådde inte WSL2 VirtualBox Host-Only-nätverket (`192.168.56.x`) direkt, vilket löstes genom att rikta Ansible mot Vagrants vidarebefordrade NAT-portar (`127.0.0.1:2200–2202`). Dels nekade moderna OpenSSH i Ubuntu Vagrants äldre RSA-nycklar, vilket krävde explicita SSH-flaggor (`+ssh-rsa`) i `inventory.ini`.
+
 * **Filrättigheter över protokollsgränser:** Att få både Linux (NFS) och Windows (Samba) att dela samma mapp utan att låsa varandras filer krävde synkronisering av grupp-ID (`GID 2000`), `setgid`-biten (`2777`) på servern samt `force group = corpit` i Samba.
+
 * **SELinux i skarpt läge:** Felsökningen när Samba nekade åtkomst trots öppna filrättigheter lärde mig hur SELinux skyddar filsystemet och hur man felsöker och tilldelar rätt säkerhetskontext (`samba_share_t`).
 
 ---
@@ -38,3 +41,5 @@ I enlighet med labbinstruktionerna har en LLM använts som bollplank och stöd e
 
 * **Uppgift 1–3:** Använts som bollplank vid felsökning av nätverksbryggan mellan WSL2 och VirtualBox (port forwarding `2200–2202` och `+ssh-rsa`-flaggor) samt för strukturering och språklig granskning av Markdown-dokumentationen.
 * **Uppgift 4 (Samba):** Använts mer aktivt (enligt tillåtelse i uppgiftsbeskrivningen) för att ta fram konfigurationen för `/etc/samba/smb.conf` med `force group` samt för att felsöka och lösa SELinux-blockeringen med `chcon -t samba_share_t`. Samtliga steg har testats i labbmiljön och verifierats så att jag kan redogöra för dem i videopresentationen.
+* **I reflektionerna:** Utifrån arbetet, mina beslut och mina reflektioner har jag tillsammans med LLM tagit fram avsnittet: 
+*Teknisk granskning: Brister & förbättringspotential i vår kod*. 
